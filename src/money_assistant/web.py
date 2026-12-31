@@ -38,11 +38,14 @@ from money_assistant.models import (
 from money_assistant.money import to_pence, to_pounds
 from money_assistant.working import Purchase, Result, in_words, show_forecast, show_purchase
 
-QUESTIONS_A_DAY = 300  # for everyone together, so a busy day can't run up a big bill
+# Each running copy of the site counts for itself and starts again if it restarts. The spending
+# limit on the AI account is what really caps the bill.
+QUESTIONS_A_DAY = 300  # for everyone together
+QUESTIONS_EACH = 30  # so one person can't use up everyone else's
 EXAMPLES = {p.name.lower(): make_customer(p, EXAMPLE_DAY) for p in PERSONAS}
 
 app = FastAPI(title="Money Assistant", docs_url=None, redoc_url=None, openapi_url=None)
-asked: Counter[date] = Counter()
+asked: dict[date, Counter[str]] = {}  # how many questions each visitor has asked today
 waiting = BoundedSemaphore(8)  # if the AI gets stuck, there's still room to check prices
 
 
@@ -159,20 +162,30 @@ def check_price(wanted: Price) -> Shown:
 
 
 @app.post("/api/ask")
-def answer(asking: Asked) -> Answer:
+def answer(asking: Asked, request: Request) -> Answer:
     if who_can_ask() == "nobody" or (asking.who.typed_in and who_can_ask() == "examples"):
         raise CannotAnswer("Questions aren't switched on for this. You can still check a price.")
     profile = asking.who.profile()
-    today = datetime.now(ZoneInfo("Europe/London")).date()
-    if asked[today] >= QUESTIONS_A_DAY:
-        raise CannotAnswer("That's all the questions for today. You can still check a price.")
     if not waiting.acquire(blocking=False):
         raise CannotAnswer("A lot of people are asking right now. Try again in a minute.")
     try:
-        asked[today] += 1
+        # Vercel puts the visitor's address in this header. Anywhere else, use the connection's.
+        count_question(request.headers.get("x-real-ip") or request.client.host)
         return ask(profile, asking.question, ai(), model())
     finally:
         waiting.release()
+
+
+def count_question(visitor: str) -> None:
+    today = datetime.now(ZoneInfo("Europe/London")).date()
+    if today not in asked:
+        asked.clear()  # forget yesterday's visitors
+        asked[today] = Counter()
+    if asked[today].total() >= QUESTIONS_A_DAY:
+        raise CannotAnswer("That's all the questions for today. You can still check a price.")
+    if asked[today][visitor] >= QUESTIONS_EACH:
+        raise CannotAnswer("You've asked a lot of questions today. You can still check a price.")
+    asked[today][visitor] += 1
 
 
 def who_can_ask() -> str:

@@ -1,5 +1,6 @@
 """Tests the website's server. The AI is scripted, so nothing is sent or charged."""
 
+from collections import Counter
 from datetime import date, datetime, timedelta
 from threading import BoundedSemaphore
 from zoneinfo import ZoneInfo
@@ -137,6 +138,19 @@ def test_there_is_a_daily_limit_on_questions(site, monkeypatch):
     asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
     statuses = [site.post("/api/ask", json=asked).status_code for _ in range(3)]
     assert statuses == [200, 200, 400]
+
+
+def test_one_visitor_cannot_use_up_all_the_questions(site, monkeypatch):
+    monkeypatch.setattr(web, "QUESTIONS_EACH", 1)
+    yesterday = TODAY - timedelta(days=1)
+    web.asked[yesterday] = Counter({"203.0.113.1": 1})
+
+    def status(visitor):
+        asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
+        return site.post("/api/ask", json=asked, headers={"x-real-ip": visitor}).status_code
+
+    assert [status("203.0.113.1"), status("203.0.113.1"), status("203.0.113.2")] == [200, 400, 200]
+    assert yesterday not in web.asked
 
 
 def test_a_stuck_ai_leaves_room_to_check_prices(site, monkeypatch):

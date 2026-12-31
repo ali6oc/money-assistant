@@ -95,6 +95,8 @@ gets the list of transactions.
 - Checking a price is only our own code. They go to an AI company only when someone
   asks a question in their own words, and the page says which company.
 - There's no sign-up, and nowhere to put a name, email, account number or salary.
+- To keep the daily limit fair, the server counts questions per internet address. It
+  keeps that in memory for the day and never writes it down.
 
 ### Testing the assistant
 
