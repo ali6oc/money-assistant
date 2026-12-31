@@ -16,6 +16,9 @@ def summary(marks: list[Mark], judge_mistakes: list[str], judge_cost: float) -> 
     per_thousand = 1000 * sum(m.cost for m in marks) / len(marks)
     judging = judge_cost + sum(m.judge_cost for m in marks)
     agreed = len(MARKED_BY_HAND) - len(judge_mistakes)
+    no_reply = sum(m.no_reply for m in marks)
+    warning = f"{no_reply} got no reply from the API and count as wrong, so run this again."
+    cost = f"${per_thousand:.2f} per 1,000 questions, and ${judging:.2f} to judge these"
 
     def wrongly_passed_on(mark: Mark) -> bool:
         return not mark.picked_right and mark.got.startswith("passes them on")
@@ -28,6 +31,7 @@ def summary(marks: list[Mark], judge_mistakes: list[str], judge_cost: float) -> 
         [
             f"**{count(marks, passed)} right ({share:.0%})**",
             "",
+            *([warning, ""] if no_reply else []),
             "| Kind of question | Right |",
             "| --- | ---: |",
             *rows,
@@ -37,7 +41,7 @@ def summary(marks: list[Mark], judge_mistakes: list[str], judge_cost: float) -> 
             f"- Misleading explanations: {count(explained, lambda m: bool(m.misleading))}",
             f"- Explanations thrown away: {sum(m.dropped for m in marks)}",
             f"- The judge agreed with {agreed} of {len(MARKED_BY_HAND)} examples marked by hand",
-            f"- Cost: ${per_thousand:.2f} per 1,000 questions, and ${judging:.2f} to judge these",
+            f"- Cost: {cost if per_thousand or judging else 'nothing, on free access for testing'}",
         ]
     )
 

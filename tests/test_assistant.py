@@ -153,6 +153,23 @@ def test_nothing_from_an_unfinished_reply_is_used(stop_reason):
     assert cut_off.headline == "Yes, you should be fine until payday."
 
 
+@pytest.mark.parametrize(
+    "muddle",
+    [
+        uses("buy_it_for_them"),
+        uses("pass_on", reason="bored"),
+        uses("pass_on"),
+        uses("check_purchase", items="a coat"),
+    ],
+    ids=["made-up tool", "made-up reason", "no reason", "wrong shape"],
+)
+def test_a_muddled_tool_call_is_sent_back_to_fix(muddle):
+    ai = ScriptedAI(muddle, buys("80"), says("You should be fine."))
+    answer = ai.ask(COAT)
+    assert ai.sent[1]["messages"][-1]["content"][0]["is_error"]
+    assert answer.headline == "Yes, you should be fine until payday."
+
+
 def test_gives_up_if_the_ai_goes_round_in_circles():
     ai = ScriptedAI(*[uses("look_ahead")] * (MAX_TURNS + 3))
     assert ai.ask("How am I doing?").headline

@@ -8,6 +8,7 @@ PRICES = {
     "claude-sonnet-5-6": (2, 10),
     "claude-opus-5-6": (4, 20),
 }
+FREE = (0, 0)  # NVIDIA's models, for testing only
 
 
 class Recorder:
@@ -29,6 +30,6 @@ class Recorder:
         return reply
 
     def cost(self, model: str) -> float:
-        price_in, price_out = PRICES[model]
+        price_in, price_out = PRICES.get(model, FREE)
         used = [reply.usage for reply in self.replies]
         return sum(u.input_tokens * price_in + u.output_tokens * price_out for u in used) / 1e6

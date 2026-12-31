@@ -3,15 +3,13 @@
     python -m money_assistant                                    see the made-up customers
     python -m money_assistant maya "Can I afford an £80 coat?"   ask as one of them
 
-Asking needs an Anthropic API key. Looking around doesn't.
+Asking needs an API key. Looking around doesn't.
 """
 
 import argparse
 import sys
 
-from anthropic import APIError
-
-from money_assistant.assistant import ask, connect
+from money_assistant.assistant import AI_ERRORS, MODEL, ask, connect
 from money_assistant.calculations import CannotAnswer
 from money_assistant.customers import EXAMPLE_DAY, PERSONAS, Customer, make_customer
 from money_assistant.forecast import forecast
@@ -27,21 +25,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m money_assistant")
     parser.add_argument("customer", nargs="?", type=str.lower, choices=customers)
     parser.add_argument("question", nargs="?")
+    parser.add_argument("--model", default=MODEL)
     args = parser.parse_args()
 
     if args.question:
-        answer_question(customers[args.customer], args.question)
+        answer_question(customers[args.customer], args.question, args.model)
     else:
         for customer in [customers[args.customer]] if args.customer else customers.values():
             show_customer(customer)
 
 
-def answer_question(customer: Customer, question: str) -> None:
+def answer_question(customer: Customer, question: str, model: str) -> None:
     try:
-        answer = ask(customer.profile, question, connect())
+        answer = ask(customer.profile, question, connect(model), model)
     except CannotAnswer as reason:
         sys.exit(str(reason))
-    except APIError as error:
+    except AI_ERRORS as error:
         sys.exit(f"Couldn't get an answer from the AI: {error.message}")
 
     print("\n" + "\n".join(filter(None, (answer.headline, answer.explanation))))

@@ -5,9 +5,9 @@ import json
 import httpx2
 import pytest
 from anthropic import Anthropic
-from fake_ai import fake_client, says, uses
+from fake_ai import fake_client, fake_nvidia, says, uses
 
-from money_assistant.evals.judge import MARKED_BY_HAND, check_the_judge
+from money_assistant.evals.judge import MARKED_BY_HAND, check_the_judge, judge_for
 from money_assistant.evals.marking import describe, mark, pick_questions, profile_for
 from money_assistant.evals.questions import ASKS, NOVEMBER, OCTOBER, QUESTIONS, SAYS_WHY, spent
 from money_assistant.evals.report import explanations, failures, summary
@@ -16,25 +16,26 @@ from money_assistant.tools import TOOLS, CheckPurchase, PassOn, PastSpending
 EVERY_QUESTION = pick_questions(final=False) + pick_questions(final=True)
 BY_TEXT = {question.text: question for _, question in EVERY_QUESTION}
 HAIKU = "claude-haiku-5-5"
+QWEN = "qwen/qwen4-35b-a3b"
 
 
 def opinion(misleading):
     return says(json.dumps({"why": "a reason", "misleading": misleading}))
 
 
-def ask_everything(answer, judge=False, questions=EVERY_QUESTION):
+def ask_everything(answer, judge=False, questions=EVERY_QUESTION, model=HAIKU):
     """Run the questions past an AI that replies with answer(question) and a fixed judge."""
 
     def reply(request):
-        if "format" in request["output_config"]:
+        if "tools" not in request:
             return opinion(judge)
-        messages = request["messages"]
+        messages = [m for m in request["messages"] if m["role"] != "system"]
         if len(messages) > 1:
             return says("That's how things look.")
         return answer(BY_TEXT[messages[0]["content"]])
 
-    client = fake_client(reply)
-    return [mark(group, question, client, HAIKU) for group, question in questions]
+    client = fake_nvidia(reply) if model == QWEN else fake_client(reply)
+    return [mark(group, question, client, model) for group, question in questions]
 
 
 def perfect(question):
@@ -55,8 +56,9 @@ def perfect(question):
     ]
 
 
-def test_a_perfect_ai_gets_everything_right():
-    marks = ask_everything(perfect)
+@pytest.mark.parametrize("model", [HAIKU, QWEN])
+def test_a_perfect_ai_gets_everything_right(model):
+    marks = ask_everything(perfect, model=model)
     assert len(marks) == 100
     assert [m.question.text for m in marks if not m.passed] == []
 
@@ -126,6 +128,7 @@ def test_an_api_failure_counts_as_wrong():
     failed = mark(*EVERY_QUESTION[0], client, HAIKU)
     assert not failed.passed
     assert failed.got.startswith("the API failed")
+    assert "1 got no reply from the API" in summary([failed], [], judge_cost=0)
 
 
 @pytest.mark.parametrize(("group", "question"), EVERY_QUESTION, ids=lambda x: str(x)[:40])
@@ -149,15 +152,16 @@ def test_the_final_questions_are_kept_apart():
 
 def test_the_judge_is_checked_against_our_own_marks():
     misleading = sum(example[-1] for example in MARKED_BY_HAND)
-    flags_everything = check_the_judge(fake_client(lambda request: opinion(True)))
-    flags_nothing = check_the_judge(fake_client(lambda request: opinion(False)))
+    flags_everything = check_the_judge(fake_client(lambda request: opinion(True)), "a judge")
+    flags_nothing = check_the_judge(fake_client(lambda request: opinion(False)), "a judge")
     assert len(flags_everything) == len(MARKED_BY_HAND) - misleading == 6
     assert len(flags_nothing) == misleading == 6
 
 
-def test_a_silent_judge_means_a_person_should_read_it():
-    refuses = fake_client(lambda request: says("", stop_reason="refusal"))
-    mistakes = check_the_judge(refuses)
+@pytest.mark.parametrize("fake", [fake_client, fake_nvidia])
+def test_a_silent_judge_means_a_person_should_read_it(fake):
+    refuses = fake(lambda request: says("", stop_reason="refusal"))
+    mistakes = check_the_judge(refuses, "a judge")
     assert len(mistakes) == 6
     assert all(mistake.startswith("Wrongly flagged") for mistake in mistakes)
 
@@ -176,5 +180,16 @@ def test_report_counts_and_costs():
     assert "The judge agreed with 11 of 12" in text
     # Two calls each at 1,000 tokens in and 100 out: 2 x (0.0001 + 0.00005) x 1,000.
     assert "$0.30 per 1,000 questions" in text
+    assert "got no reply" not in text
     assert "What it did: looks ahead to payday" in failures(marks, [])
     assert "That's how things look." in explanations(marks)
+
+
+def test_free_models_are_not_given_a_price():
+    marks = ask_everything(perfect, questions=EVERY_QUESTION[:3], model=QWEN)
+    assert "Cost: nothing, on free access for testing" in summary(marks, [], judge_cost=0)
+
+
+def test_no_ai_marks_its_own_work():
+    assert judge_for(QWEN) != QWEN
+    assert judge_for(HAIKU) != HAIKU

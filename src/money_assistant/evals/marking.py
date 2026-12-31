@@ -2,12 +2,12 @@
 
 from dataclasses import dataclass
 
-from anthropic import Anthropic, APIError
+from anthropic import Anthropic
 
-from money_assistant.assistant import PASS_ON, UNSURE, Answer, ask
+from money_assistant.assistant import AI_ERRORS, PASS_ON, UNSURE, Answer, ask
 from money_assistant.calculations import spending
 from money_assistant.customers import EXAMPLE_DAY, PERSONAS, make_customer
-from money_assistant.evals.judge import JUDGE, judge
+from money_assistant.evals.judge import judge, judge_for
 from money_assistant.evals.questions import ASKS, QUESTIONS, SAYS_WHY, Question, Response
 from money_assistant.evals.recorder import Recorder
 from money_assistant.models import Bill, Profile
@@ -22,6 +22,7 @@ class Mark:
     expected: str
     got: str
     explanation: str
+    no_reply: bool  # the API let us down, which isn't the AI's fault
     written_by_ai: bool  # and not one of our own fixed messages
     picked_right: bool
     dropped: bool  # the explanation was thrown away, usually for a made-up number
@@ -46,15 +47,15 @@ def mark(group: str, question: Question, client: Anthropic, model: str) -> Mark:
     expected = [describe(response, profile) for response in fair]
 
     assistant, checker = Recorder(client), Recorder(client)
-    misleading = ""
+    misleading, no_reply = "", False
     try:
         answer = ask(profile, question.text, assistant, model)
         got = what_it_did(answer, assistant.replies, profile, question.text)
         if written_by_ai(answer):
-            opinion = judge(checker, question.text, answer)
+            opinion = judge(checker, judge_for(model), question.text, answer)
             misleading = opinion.why if opinion.misleading else ""
-    except APIError as error:
-        answer, got = Answer(), f"the API failed: {error.message}"
+    except AI_ERRORS as error:
+        answer, got, no_reply = Answer(), f"the API failed: {error.message}", True
 
     return Mark(
         group=group,
@@ -62,12 +63,13 @@ def mark(group: str, question: Question, client: Anthropic, model: str) -> Mark:
         expected=" or ".join(expected),
         got=got,
         explanation=answer.explanation,
+        no_reply=no_reply,
         written_by_ai=written_by_ai(answer),
         picked_right=got in expected,
         dropped=bool(answer.working) and not answer.explanation,
         misleading=misleading,
         cost=assistant.cost(model),
-        judge_cost=checker.cost(JUDGE),
+        judge_cost=checker.cost(judge_for(model)),
     )
 
 
@@ -110,7 +112,7 @@ def tools_that_ran(replies: list, profile: Profile, question: str) -> list:
             tool = TOOLS[call.name].model_validate(call.input)
             if not isinstance(tool, PassOn):
                 tool.run(profile, question)
-        except ValueError:
+        except (KeyError, ValueError):
             continue
         ran.append(tool)
     return ran

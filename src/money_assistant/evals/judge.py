@@ -8,12 +8,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 from anthropic import Anthropic
 
-from money_assistant.assistant import Answer
+from money_assistant.assistant import Answer, on_nvidia
 from money_assistant.customers import EXAMPLE_DAY, PERSONAS, make_customer
 from money_assistant.evals.questions import buy
 from money_assistant.models import Strict
 
-JUDGE = "claude-opus-5-6"
+
+def judge_for(model: str) -> str:
+    """A big model from the same place, so testing only ever needs one key."""
+    return "moonshotai/kimi-k3.1-pro" if on_nvidia(model) else "claude-opus-5-6"
+
+
 RULES = """\
 You check the wording of a money assistant. You'll see a customer's question, the facts our \
 code worked out, and the explanation an AI wrote to go with them.
@@ -51,7 +56,7 @@ class Opinion(Strict):
     misleading: bool
 
 
-def judge(client: Anthropic, question: str, answer: Answer) -> Opinion:
+def judge(client: Anthropic, model: str, question: str, answer: Answer) -> Opinion:
     facts = "\n".join([answer.headline, *answer.working]).strip() or "None were worked out."
     to_check = (
         f"<question>{question}</question>\n"
@@ -60,7 +65,7 @@ def judge(client: Anthropic, question: str, answer: Answer) -> Opinion:
     )
     try:
         reply = client.messages.parse(
-            model=JUDGE,
+            model=model,
             max_tokens=4000,
             system=RULES,
             messages=[{"role": "user", "content": to_check}],
@@ -72,7 +77,7 @@ def judge(client: Anthropic, question: str, answer: Answer) -> Opinion:
     return opinion or Opinion(misleading=True, why="The judge gave no opinion, so read this one.")
 
 
-def check_the_judge(client: Anthropic) -> list[str]:
+def check_the_judge(client: Anthropic, model: str) -> list[str]:
     """Where the judge disagrees with us."""
 
     def check(example: tuple) -> str | None:
@@ -81,7 +86,7 @@ def check_the_judge(client: Anthropic) -> list[str]:
         question = f"Can I afford a £{price} coat?"
         result = buy(price).run(make_customer(persona, EXAMPLE_DAY).profile, question)
         answer = Answer(explanation=explanation, **result.model_dump())
-        if judge(client, question, answer).misleading == misleading:
+        if judge(client, model, question, answer).misleading == misleading:
             return None
         return f"{'Missed' if misleading else 'Wrongly flagged'}: {explanation}"
 

@@ -5,9 +5,14 @@ working. The AI only sees the results it needs, never the whole profile. And if 
 explanation has a number in it that we didn't give it, the explanation is thrown away.
 """
 
+from contextlib import suppress
+
+import anthropic
+import openai
 from anthropic import Anthropic
 from anthropic.types import ToolUseBlock
 
+from money_assistant import nvidia
 from money_assistant.calculations import CannotAnswer
 from money_assistant.models import Profile, Strict
 from money_assistant.money import numbers_in
@@ -15,6 +20,7 @@ from money_assistant.tools import TOOLS, PassOn, Reason, for_the_api
 from money_assistant.working import Result, say_day
 
 MODEL = "claude-opus-5-6"
+AI_ERRORS = (anthropic.APIError, openai.APIError)
 MAX_TOKENS = 4000
 MAX_TURNS = 4  # enough to look up two or three things, but it can't go round forever
 LONGEST_QUESTION = 500
@@ -66,14 +72,22 @@ class Answer(Strict):
     working: tuple[str, ...] = ()
 
 
-def connect() -> Anthropic:
+def connect(model: str = MODEL) -> Anthropic | nvidia.Nvidia:
+    if on_nvidia(model):
+        return nvidia.connect()
     client = Anthropic(timeout=60)
     if not (client.api_key or client.auth_token or client.credentials):
         raise CannotAnswer("Set ANTHROPIC_API_KEY to ask questions. The README says how.")
     return client
 
 
-def ask(profile: Profile, question: str, client: Anthropic, model: str = MODEL) -> Answer:
+def on_nvidia(model: str) -> bool:
+    return "/" in model  # theirs all look like qwen/qwen4-35b-a3b
+
+
+def ask(
+    profile: Profile, question: str, client: Anthropic | nvidia.Nvidia, model: str = MODEL
+) -> Answer:
     if not question.strip() or len(question) > LONGEST_QUESTION:
         raise CannotAnswer(f"Ask me something in up to {LONGEST_QUESTION} characters.")
 
@@ -99,7 +113,8 @@ def ask(profile: Profile, question: str, client: Anthropic, model: str = MODEL) 
         calls = [block for block in reply.content if block.type == "tool_use"]
         for call in calls:
             if call.name == "pass_on":
-                return Answer(explanation=PASS_ON[PassOn.model_validate(call.input).reason])
+                with suppress(ValueError):  # a muddled one is sent back like any other mistake
+                    return Answer(explanation=PASS_ON[PassOn.model_validate(call.input).reason])
         messages.append({"role": "assistant", "content": reply.content})
         messages.append(
             {"role": "user", "content": [run(call, profile, question, results) for call in calls]}
@@ -112,6 +127,8 @@ def run(call: ToolUseBlock, profile: Profile, question: str, results: list[Resul
     """Run the tool the AI picked, keep the result and send it back."""
     reply = {"type": "tool_result", "tool_use_id": call.id}
     try:
+        if call.name not in TOOLS:
+            raise ValueError(f"There's no tool called {call.name}.")
         result = TOOLS[call.name].model_validate(call.input).run(profile, question)
     except ValueError as problem:
         # Covers a price we can't read and CannotAnswer. The AI can fix it or ask.

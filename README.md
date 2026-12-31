@@ -18,14 +18,23 @@ pytest
 ```
 
 `python -m money_assistant` shows four made-up customers and how each one looks
-until payday. To ask a question as one of them, set `ANTHROPIC_API_KEY` to a key
-from the [Claude Console](https://platform.claude.com) and run:
+until payday. The tests use scripted replies, so neither needs a key.
+
+To ask a question as one of the customers, you need a key for one of these:
+
+| | Key | Cost |
+| --- | --- | --- |
+| Open models on [NVIDIA](https://build.nvidia.com) | `NVIDIA_API_KEY` | free, for testing only |
+| [Claude](https://platform.claude.com) | `ANTHROPIC_API_KEY` | a small amount per question |
+
+Set it as an environment variable, then pick a model:
 
 ```
-python -m money_assistant maya "Can I afford an £80 coat?"
+python -m money_assistant maya "Can I afford an £80 coat?" --model qwen/qwen4-35b-a3b
 ```
 
-Each question costs a small amount. The tests use scripted replies, so they're free.
+Leave out `--model` to use Claude. If NVIDIA answers with error 401 or 403, it didn't
+accept the key.
 
 ## How it answers a question
 
@@ -67,14 +76,20 @@ a misleading sentence, which is why the headline never comes from the AI.
 
 The question, today's date, and the result of the calculation it picked. That can
 include the balance and the names and amounts of bills due before payday. It never
-gets the list of transactions. How long Anthropic keeps it
-[depends on the model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+gets the list of transactions.
+
+- **Claude:** how long Anthropic keeps it
+  [depends on the model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+- **NVIDIA:** the free access is only for testing with the made-up customers.
+  [Its terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
+  don't allow live products or real people's financial details, and NVIDIA can use
+  what it's sent to improve its products. The website will need something else.
 
 ### Testing the assistant
 
-`python -m money_assistant.evals claude-haiku-5-5` asks a real model the test
-questions and saves a report with the score and every failure. It needs an API key
-and costs money, so it only runs when someone starts it.
+`python -m money_assistant.evals qwen/qwen4-35b-a3b` asks a real model the test
+questions and saves a report with the score and every failure. It works with Claude
+too, but that costs money, so it only runs when someone starts it.
 
 | Kind of question | How many | A good response |
 | --- | ---: | --- |
