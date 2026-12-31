@@ -27,7 +27,7 @@ Name = Annotated[str, Field(max_length=40)]
 
 
 class Item(Strict):
-    name: Name = Field(description="What it is in a word or two, or 'this' if they didn't say")
+    name: Name = Field("this", description="What it is in a word or two, if they said")
     price: str = Field(description="Price of one in pounds, exactly as given, such as 80 or 12.50")
     quantity: int = Field(description="How many they want, usually 1")
 

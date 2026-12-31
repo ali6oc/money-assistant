@@ -192,6 +192,13 @@ def test_empty_and_huge_questions_never_reach_the_ai(question):
     assert ai.sent == []
 
 
+def test_they_do_not_have_to_say_what_it_is_for():
+    ai = ScriptedAI(
+        uses("check_purchase", items=[{"price": "80", "quantity": 1}]), says("You should be fine.")
+    )
+    assert "Minus this: £80.00" in ai.ask("can i afford £80").working
+
+
 def test_tools_only_use_schema_features_the_api_accepts():
     # Strict tools are refused outright if they contain any of these.
     schemas = json.dumps(for_the_api())
