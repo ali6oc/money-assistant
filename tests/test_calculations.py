@@ -98,3 +98,19 @@ def test_says_which_dates_the_total_really_covers():
 def test_says_so_when_it_cannot_answer(who, start, end):
     with pytest.raises(CannotAnswer):
         spending(who, start, end)
+
+
+@pytest.mark.parametrize(
+    ("typed", "statement"),
+    [("cafes", "Cafe"), ("Café", "CAFE"), ("Sainsburys", "SAINSBURY'S 1234"), ("m&s", "M&S")],
+)
+def test_a_place_is_found_however_it_is_typed(typed, statement):
+    bought = [paid(date(2026, 12, 3), statement, -4_50, Category.GOING_OUT)]
+    found = spending(profile(transactions=bought), date(2026, 12, 1), TODAY, place=typed)
+    assert found.total_pence == 4_50
+
+
+@pytest.mark.parametrize("place", ["Zoo", "???"])
+def test_a_place_we_cannot_find_is_not_reported_as_nothing_spent(place):
+    with pytest.raises(CannotAnswer, match="Try another name"):
+        spending(SHOPPED, date(2026, 12, 1), TODAY, place=place)

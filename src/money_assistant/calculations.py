@@ -1,6 +1,7 @@
 """The sums behind the answers. Each one returns its working, not just a total."""
 
 from datetime import date, timedelta
+from unicodedata import normalize
 
 from money_assistant.dates import bill_dates
 from money_assistant.models import Category, Profile, Strict, Transaction
@@ -60,14 +61,18 @@ def spending(
     if start > end:
         raise CannotAnswer("I don't have any transactions for those dates.")
 
+    wanted = plain(place or "").removesuffix("s")
     matches = [
         t
         for t in profile.transactions
         if start <= t.date <= end
         and t.category is not Category.PAY
         and (category is None or t.category is category)
-        and (place is None or place.casefold() in t.description.casefold())
+        and wanted in plain(t.description)
     ]
+    if place and not (wanted and matches):
+        # £0.00 would look like a real answer when we may just have the wrong name.
+        raise CannotAnswer(f'Nothing on those dates mentions "{place}". Try another name for it.')
     by_category: dict[Category, int] = {}
     for t in matches:
         # Adding refunds as well as payments means a returned coat costs nothing.
@@ -79,3 +84,9 @@ def spending(
         by_category=by_category,
         transactions=tuple(matches),
     )
+
+
+def plain(text: str) -> str:
+    """So that "cafés" finds "Cafe" and "Sainsburys" finds "SAINSBURY'S"."""
+    letters = normalize("NFKD", text.casefold())
+    return "".join(c for c in letters if c.isalnum() or c == " ").strip()
