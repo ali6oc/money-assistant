@@ -138,7 +138,10 @@ What the score doesn't show:
 
 - 40 questions is a small test. The real figure could be anywhere from about 87% to 99%.
 - The questions were written for this project. Real people will ask stranger ones.
-- It's one model. Claude is supported but hasn't been tested yet.
+- It's one model, and the website uses a different one, Claude Haiku 5.5. That picked the
+  right calculation for 58 of the 60 practice questions. It's an easier test, because the
+  assistant was improved using those questions.
+- One instruction has been added since: never ask for a name.
 
 ## How the forecast works
 
