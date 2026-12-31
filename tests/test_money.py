@@ -1,6 +1,8 @@
+from decimal import Decimal
+
 import pytest
 
-from money_assistant.money import to_pence, to_pounds
+from money_assistant.money import numbers_in, to_pence, to_pounds, to_whole_pounds
 
 
 @pytest.mark.parametrize(
@@ -30,3 +32,16 @@ def test_rejects_unclear_amounts(typed):
 )
 def test_shows_pounds(pence, shown):
     assert to_pounds(pence) == shown
+
+
+@pytest.mark.parametrize(
+    ("pence", "text"), [(253_49, "£253"), (253_50, "£254"), (-1234_00, "-£1,234"), (-20, "£0")]
+)
+def test_guesses_are_shown_in_whole_pounds(pence, text):
+    assert to_whole_pounds(pence) == text
+
+
+def test_finds_every_number_in_a_sentence():
+    assert numbers_in("£1,250.50 on the 3rd, then 98%.") == {Decimal("1250.5"), 3, 98}
+    assert numbers_in("80.00") == numbers_in("£80, please") == {80}
+    assert numbers_in("no numbers here") == set()

@@ -10,6 +10,7 @@ from decimal import Decimal
 # Commas are only allowed between groups of three digits. Otherwise "12,50",
 # which someone might type for twelve pounds fifty, would be read as £1,250.
 AMOUNT = re.compile(r"-?£?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)(\.[0-9]{1,2})?")
+NUMBER = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?")
 
 
 def to_pence(text: str) -> int:
@@ -25,3 +26,15 @@ def to_pounds(pence: int) -> str:
     sign = "-" if pence < 0 else ""
     pounds, pennies = divmod(abs(pence), 100)
     return f"{sign}£{pounds:,}.{pennies:02d}"
+
+
+def to_whole_pounds(pence: int) -> str:
+    """For guesses, where showing pennies would look more certain than it is."""
+    pounds = (abs(pence) + 50) // 100
+    sign = "-" if pence < 0 and pounds else ""
+    return f"{sign}£{pounds:,}"
+
+
+def numbers_in(text: str) -> set[Decimal]:
+    """Every number written in digits, so "£1,250.00 on the 3rd" gives 1250 and 3."""
+    return {Decimal(number.replace(",", "")) for number in NUMBER.findall(text)}
