@@ -13,7 +13,7 @@ dependencies = [
     "fastapi>=0.170",
     "openai>=3.77",
     "pydantic>=2.12",
-    "tzdata; sys_platform == 'win32'",
+    "tzdata",
     "uvicorn>=0.58",
 ]
 
@@ -25,6 +25,9 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 money_assistant = ["site/*"]
+
+[tool.vercel]
+entrypoint = "src.money_assistant.web:app"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
