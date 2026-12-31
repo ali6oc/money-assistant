@@ -102,7 +102,7 @@ def test_only_everyday_spending_can_be_weekly(site):
 def test_ask_a_question(site):
     asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
     answer = site.post("/api/ask", json=asked).json()
-    assert answer["headline"] == "Yes, you should be fine until payday."
+    assert answer["headline"] == "You should be fine until payday."
     assert answer["explanation"] == "You should have a bit left over."
     assert "Minus coat: £80.00" in answer["working"]
     assert answer["by_ai"]

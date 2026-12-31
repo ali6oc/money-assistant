@@ -43,7 +43,7 @@ def test_a_whole_conversation(finish_reason):
     answer, sent = talk(
         completion("", [call(BUY_COAT)], finish_reason=finish_reason), completion(explanation)
     )
-    assert answer.headline == "Yes, you should be fine until payday."
+    assert answer.headline == "You should be fine until payday."
     assert answer.explanation == explanation
     assert "That leaves: £394.41" in answer.working
 
@@ -72,7 +72,7 @@ def test_unreadable_arguments_are_sent_back_to_fix(arguments):
         completion("", [call(arguments)]), completion("", [call(BUY_COAT)]), completion("Looks ok.")
     )
     assert "validation error" in sent[1]["messages"][-1]["content"]
-    assert answer.headline == "Yes, you should be fine until payday."
+    assert answer.headline == "You should be fine until payday."
 
 
 @pytest.mark.parametrize("empty", [None, "None", "null"])

@@ -45,7 +45,7 @@ def buys(price, name="coat", quantity=1):
 def test_ai_explains_but_our_code_does_the_sums():
     ai = ScriptedAI(buys("80"), says("You'd still have between £73 and £253 left."))
     answer = ai.ask(COAT)
-    assert answer.headline == "Yes, you should be fine until payday."
+    assert answer.headline == "You should be fine until payday."
     assert answer.explanation == "You'd still have between £73 and £253 left."
     assert "Minus coat: £80.00" in answer.working
     assert "That leaves: £394.41" in answer.working
@@ -140,7 +140,7 @@ def test_two_lookups_are_both_shown():
     ai = ScriptedAI(uses("look_ahead"), buys("80"), says("You should be fine."))
     answer = ai.ask("How am I doing, and can I afford an £80 coat?")
     assert "likely to be about £254" in answer.headline
-    assert "Yes, you should be fine" in answer.headline
+    assert "You should be fine" in answer.headline
 
 
 @pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens", "schema_enforcement_failed"])
@@ -150,7 +150,7 @@ def test_nothing_from_an_unfinished_reply_is_used(stop_reason):
 
     cut_off = ScriptedAI(buys("80"), says("You should be", stop_reason)).ask(COAT)
     assert cut_off.explanation == ""
-    assert cut_off.headline == "Yes, you should be fine until payday."
+    assert cut_off.headline == "You should be fine until payday."
 
 
 @pytest.mark.parametrize(
@@ -167,7 +167,7 @@ def test_a_muddled_tool_call_is_sent_back_to_fix(muddle):
     ai = ScriptedAI(muddle, buys("80"), says("You should be fine."))
     answer = ai.ask(COAT)
     assert ai.sent[1]["messages"][-1]["content"][0]["is_error"]
-    assert answer.headline == "Yes, you should be fine until payday."
+    assert answer.headline == "You should be fine until payday."
 
 
 def test_gives_up_if_the_ai_goes_round_in_circles():

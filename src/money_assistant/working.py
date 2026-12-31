@@ -7,10 +7,11 @@ from money_assistant.forecast import BasedOn, Forecast, Verdict
 from money_assistant.models import Category, Strict
 from money_assistant.money import to_pounds, to_whole_pounds
 
+# No yes or no, because "can I afford it?" and "will it push me overdrawn?" need opposite ones.
 HEADLINES = {
-    Verdict.YES: "Yes, you should be fine until payday.",
-    Verdict.TIGHT: "It would be tight.",
-    Verdict.NO: "Probably not before payday.",
+    Verdict.YES: "You should be fine until payday.",
+    Verdict.TIGHT: "It would be tight before payday.",
+    Verdict.NO: "You'd probably be overdrawn before payday.",
 }
 SOURCES = {
     BasedOn.HISTORY: "what you've spent over the last few months",
