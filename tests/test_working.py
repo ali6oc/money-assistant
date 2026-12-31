@@ -63,6 +63,17 @@ def test_spending_names_the_category_and_dates():
     assert result.working[-1] == f"Total: {total}, from {len(nights_out)} transactions"
 
 
+def test_spending_reads_well_for_one_day_or_one_place():
+    maya = make_customer(PERSONAS[0], TODAY).profile
+    yesterday = date(2026, 12, 14)
+    one_day = show_spending(spending(maya, yesterday, yesterday), None, None)
+    assert one_day.headline.endswith(" on 14 December 2026.")
+
+    november = date(2026, 11, 1), date(2026, 11, 30)
+    rent = show_spending(spending(maya, *november, place="rent"), None, "rent")
+    assert rent.headline.startswith('You spent £825.00 on "rent" from 1 November')
+
+
 @pytest.mark.parametrize(
     ("pence", "words"),
     [(253_49, "£253"), (253_50, "£254"), (-64_72, "£65 overdrawn"), (-20, "£0"), (0, "£0")],

@@ -74,8 +74,12 @@ def forecast_lines(ahead: Forecast, bought: list[str]) -> tuple[str, ...]:
 
 
 def show_spending(found: Spending, category: Category | None, place: str | None) -> Result:
-    what = (f" on {say_category(category)}" if category else "") + (f" at {place}" if place else "")
-    dates = f"{say_day(found.start, year=True)} to {say_day(found.end, year=True)}"
+    what = f' on "{place}"' if place else ""
+    if category and not place:
+        what = f" on {say_category(category)}"
+    start, end = say_day(found.start, year=True), say_day(found.end, year=True)
+    dates = start if start == end else f"{start} to {end}"
+    when = f"on {dates}" if start == end else f"from {dates}"
     by_category = [
         f"{say_category(name).capitalize()}: {to_pounds(pence)}"
         for name, pence in found.by_category.items()
@@ -83,7 +87,7 @@ def show_spending(found: Spending, category: Category | None, place: str | None)
     count = len(found.transactions)
     payments = "1 transaction" if count == 1 else f"{count} transactions"
     return Result(
-        headline=f"You spent {to_pounds(found.total_pence)}{what} from {dates}.",
+        headline=f"You spent {to_pounds(found.total_pence)}{what} {when}.",
         working=(
             f"Dates covered: {dates}",
             *(by_category if len(by_category) > 1 else []),
