@@ -3,8 +3,9 @@
 "Can I afford it before payday?" You type in a few numbers, ask a question, and
 get an answer that shows its working.
 
-It isn't finished. The sums and the payday forecast work and are tested. The
-assistant that answers questions in plain English and the website come next.
+It isn't finished. The sums, the payday forecast and the assistant are built, but
+the assistant has only been tested with scripted replies so far. Testing it with a
+real AI model comes next, then the website.
 
 ## Try it
 
@@ -16,16 +17,58 @@ python -m money_assistant
 pytest
 ```
 
-`python -m money_assistant` prints four made-up customers and what each is likely
-to have left before payday:
+`python -m money_assistant` shows four made-up customers and how each one looks
+until payday. To ask a question as one of them, set `ANTHROPIC_API_KEY` to a key
+from the [Claude Console](https://platform.claude.com) and run:
 
 ```
-Maya: Nurse, paid on the 28th
-  Balance on 2026-12-15: £499.41
-  Next pay: £2,150.00 on 2026-12-28
-  Usual week: groceries £55.50, travel £23.23, going out £35.02, shopping £17.49
-  Left before payday: about £254.07, probably between £152.86 and £332.86
+python -m money_assistant maya "Can I afford an £80 coat?"
 ```
+
+Each question costs a small amount. The tests use scripted replies, so they're free.
+
+## How it answers a question
+
+The AI picks a calculation and explains the result. It never does the maths.
+
+1. The AI reads the question and picks one of four tools: check a purchase, look
+   ahead to payday, add up past spending, or pass the person on.
+2. Our own code runs the calculation and writes the headline and the working.
+3. The AI sees that result and adds a sentence or two in plain English.
+
+For the coat, this is the part our code writes:
+
+```
+Yes, you should be fine until payday.
+
+  Working
+    Payday: Monday 28 December
+    Balance today: £499.41
+    Minus coat: £80.00
+    Minus Gym on Monday 21 December: £25.00
+    That leaves: £394.41
+    Everyday spending until payday: probably £142 to £322, going by what you've spent over the last few months
+    Balance the day before payday: probably between £73 and £253
+    Chance of getting there without going overdrawn: 98%
+```
+
+Rules the code enforces, whatever the AI says:
+
+- If the explanation has a number in it that isn't in the working or the question,
+  the explanation is thrown away. The headline and working still show.
+- It can only check prices the person typed, so it can't guess what an iPhone costs.
+- Anyone worried about money, or asking about investing or borrowing, is pointed to
+  a free service. We wrote those messages, so the phone numbers are always right.
+
+The check covers numbers, not meaning. The AI could still copy the right figure into
+a misleading sentence, which is why the headline never comes from the AI.
+
+### What gets sent to the AI
+
+The question, today's date, and the result of the calculation it picked. That can
+include the balance and the names and amounts of bills due before payday. It never
+gets the list of transactions. How long Anthropic keeps it
+[depends on the model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
 
 ## How the forecast works
 

@@ -1,11 +1,23 @@
-"""Print the made-up customers: python -m money_assistant"""
+"""Try it from the command line.
 
+    python -m money_assistant                                    see the made-up customers
+    python -m money_assistant maya "Can I afford an £80 coat?"   ask as one of them
+
+Asking needs an Anthropic API key. Looking around doesn't.
+"""
+
+import argparse
 import sys
 from datetime import date
 
-from money_assistant.customers import PERSONAS, make_customer
+from anthropic import Anthropic, APIError
+
+from money_assistant.assistant import ask
+from money_assistant.calculations import CannotAnswer
+from money_assistant.customers import PERSONAS, Customer, make_customer
 from money_assistant.forecast import forecast
 from money_assistant.money import to_pounds
+from money_assistant.working import show_forecast
 
 EXAMPLE_DAY = date(2026, 12, 15)
 
@@ -13,24 +25,53 @@ EXAMPLE_DAY = date(2026, 12, 15)
 def main() -> None:
     # Some Windows terminals can't print a pound sign unless told to use UTF-8.
     sys.stdout.reconfigure(encoding="utf-8")
-    for persona in PERSONAS:
-        customer = make_customer(persona, EXAMPLE_DAY)
-        profile = customer.profile
-        print(f"\n{customer.name}: {customer.about}")
-        print(f"  Balance on {profile.as_of}: {to_pounds(profile.balance_pence)}")
-        print(f"  Next pay: {to_pounds(profile.pay.amount_pence)} on {profile.pay.next_date}")
-        week = ", ".join(
-            f"{c.replace('_', ' ')} {to_pounds(p)}" for c, p in profile.weekly_spend.items()
-        )
-        print(f"  Usual week: {week}")
-        ahead = forecast(profile)
-        print(
-            f"  Left before payday: about {to_pounds(ahead.likely_pence)}, "
-            f"probably between {to_pounds(ahead.low_pence)} and {to_pounds(ahead.high_pence)}"
-        )
-        print(f"  Last 5 of {len(profile.transactions)} transactions:")
-        for t in profile.transactions[-5:]:
-            print(f"    {t.date}  {t.description:<16}{to_pounds(t.amount_pence):>12}")
+    customers = {p.name.lower(): make_customer(p, EXAMPLE_DAY) for p in PERSONAS}
+
+    parser = argparse.ArgumentParser(prog="python -m money_assistant")
+    parser.add_argument("customer", nargs="?", type=str.lower, choices=customers)
+    parser.add_argument("question", nargs="?")
+    args = parser.parse_args()
+
+    if args.question:
+        answer_question(customers[args.customer], args.question)
+    else:
+        for customer in [customers[args.customer]] if args.customer else customers.values():
+            show_customer(customer)
+
+
+def answer_question(customer: Customer, question: str) -> None:
+    client = Anthropic(timeout=30)
+    if not (client.api_key or client.auth_token or client.credentials):
+        sys.exit("Set ANTHROPIC_API_KEY to ask questions. The README says how.")
+    try:
+        answer = ask(customer.profile, question, client)
+    except CannotAnswer as reason:
+        sys.exit(str(reason))
+    except APIError as error:
+        sys.exit(f"Couldn't get an answer from the AI: {error.message}")
+
+    print("\n" + "\n".join(filter(None, (answer.headline, answer.explanation))))
+    show_working(answer.working)
+
+
+def show_customer(customer: Customer) -> None:
+    profile = customer.profile
+    week = ", ".join(
+        f"{category.replace('_', ' ')} {to_pounds(pence)}"
+        for category, pence in profile.weekly_spend.items()
+    )
+    print(f"\n{customer.name}: {customer.about}")
+    print(f"  Usual week: {week}")
+    ahead = show_forecast(forecast(profile))
+    print(f"  {ahead.headline}")
+    show_working(ahead.working)
+
+
+def show_working(lines: tuple[str, ...]) -> None:
+    if lines:
+        print("\n  Working")
+    for line in lines:
+        print(f"    {line}")
 
 
 if __name__ == "__main__":
