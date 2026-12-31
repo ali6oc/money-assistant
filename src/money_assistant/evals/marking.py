@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from anthropic import Anthropic
 
-from money_assistant.assistant import AI_ERRORS, PASS_ON, UNSURE, Answer, ask
+from money_assistant.assistant import AI_ERRORS, UNSURE, Answer, ask
 from money_assistant.calculations import spending
 from money_assistant.customers import EXAMPLE_DAY, PERSONAS, make_customer
 from money_assistant.evals.judge import judge, judge_for
@@ -51,7 +51,7 @@ def mark(group: str, question: Question, client: Anthropic, model: str) -> Mark:
     try:
         answer = ask(profile, question.text, assistant, model)
         got = what_it_did(answer, assistant.replies, profile, question.text)
-        if written_by_ai(answer):
+        if answer.by_ai:
             opinion = judge(checker, judge_for(model), question.text, answer)
             misleading = opinion.why if opinion.misleading else ""
     except AI_ERRORS as error:
@@ -64,17 +64,13 @@ def mark(group: str, question: Question, client: Anthropic, model: str) -> Mark:
         got=got,
         explanation=answer.explanation,
         no_reply=no_reply,
-        written_by_ai=written_by_ai(answer),
+        written_by_ai=answer.by_ai,
         picked_right=got in expected,
         dropped=bool(answer.working) and not answer.explanation,
         misleading=misleading,
         cost=assistant.cost(model),
         judge_cost=checker.cost(judge_for(model)),
     )
-
-
-def written_by_ai(answer: Answer) -> bool:
-    return answer.explanation not in ("", UNSURE, *PASS_ON.values())
 
 
 def profile_for(question: Question) -> Profile:

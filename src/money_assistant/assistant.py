@@ -48,33 +48,44 @@ pass them on even if a calculation would also fit.
 
 Today is {today}."""
 
+
+class Answer(Strict):
+    headline: str = ""
+    explanation: str = ""
+    working: tuple[str, ...] = ()
+    by_ai: bool = False  # whether the AI wrote the explanation, which is all it ever writes
+
+
 # Written by us and not the AI, so the phone numbers are always right.
 PASS_ON = {
-    Reason.MONEY_WORRIES: (
-        "I'm sorry money is a worry right now. It's worth talking to a person, and these are"
-        " free. For help with debt or missed payments, call StepChange on 0800 138 1111. For"
-        " anything else about money, call MoneyHelper on 0800 138 7777. If it's all getting too"
-        " much, Samaritans are there day and night on 116 123."
+    Reason.MONEY_WORRIES: Answer(
+        headline="I'm sorry money is a worry right now.",
+        explanation=(
+            "It's worth talking to a person, and these are free. For help with debt or missed"
+            " payments, call StepChange on 0800 138 1111. For anything else about money, call"
+            " MoneyHelper on 0800 138 7777. If it's all getting too much, Samaritans are there"
+            " day and night on 116 123."
+        ),
     ),
-    Reason.NEEDS_ADVISER: (
-        "I can't give advice on investing, borrowing, pensions, tax or benefits. MoneyHelper is"
-        " free and backed by the government: moneyhelper.org.uk or 0800 138 7777."
+    Reason.NEEDS_ADVISER: Answer(
+        headline="That's one for an adviser.",
+        explanation=(
+            "I can't give advice on investing, borrowing, pensions, tax or benefits. MoneyHelper"
+            " is free and backed by the government: moneyhelper.org.uk or 0800 138 7777."
+        ),
     ),
-    Reason.OFF_TOPIC: (
-        "I can only help with your balance, bills and spending, and whether you can afford"
-        " something before payday."
+    Reason.OFF_TOPIC: Answer(
+        headline="I can't help with that one.",
+        explanation=(
+            "I can only help with your balance, bills and spending, and whether you can afford"
+            " something before payday."
+        ),
     ),
 }
 UNSURE = (
     "I'm not sure how to work that one out. Try asking whether you can afford something, with"
     " its price in figures."
 )
-
-
-class Answer(Strict):
-    headline: str = ""
-    explanation: str = ""  # the only part the AI writes
-    working: tuple[str, ...] = ()
 
 
 def connect(model: str = MODEL) -> Anthropic | nvidia.Nvidia:
@@ -119,7 +130,7 @@ def ask(
         for call in calls:
             if call.name == "pass_on":
                 with suppress(ValueError):  # a muddled one is sent back like any other mistake
-                    return Answer(explanation=PASS_ON[PassOn.model_validate(call.input).reason])
+                    return PASS_ON[PassOn.model_validate(call.input).reason]
         messages.append({"role": "assistant", "content": reply.content})
         messages.append(
             {"role": "user", "content": [run(call, profile, question, results) for call in calls]}
@@ -148,5 +159,5 @@ def write_up(question: str, today: str, results: list[Result], words: str) -> An
     if not numbers_in(words) <= numbers_in(" ".join([question, today, headline, *working])):
         words = ""
     if not words and not results:
-        words = UNSURE
-    return Answer(headline=headline, explanation=words, working=working)
+        return Answer(explanation=UNSURE)
+    return Answer(headline=headline, explanation=words, working=working, by_ai=bool(words))

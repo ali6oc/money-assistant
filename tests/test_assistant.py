@@ -132,7 +132,7 @@ def test_typed_in_customers_are_told_why_spending_cannot_be_looked_up():
 def test_passing_on_uses_our_words_and_stops_there(reason):
     ai = ScriptedAI(uses("pass_on", reason=reason))
     answer = ai.ask("I can't pay my rent and I don't know what to do")
-    assert answer.explanation == PASS_ON[reason]
+    assert answer == PASS_ON[reason] and not answer.by_ai
     assert len(ai.sent) == 1
 
 
