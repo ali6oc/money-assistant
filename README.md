@@ -35,7 +35,8 @@ from the terminal:
 python -m money_assistant maya "Can I afford an £80 coat?" --model thinkingmachines/inkling-2-small
 ```
 
-If NVIDIA answers with error 401 or 403, it didn't accept the key.
+If NVIDIA answers with error 401 or 403, it didn't accept the key. 429 means it's had too
+many questions, so try again later.
 
 ## How it answers a question
 
