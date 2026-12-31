@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -42,6 +43,7 @@ EXAMPLES = {p.name.lower(): make_customer(p, EXAMPLE_DAY) for p in PERSONAS}
 
 app = FastAPI(title="Money Assistant", docs_url=None, redoc_url=None, openapi_url=None)
 asked: Counter[date] = Counter()
+waiting = BoundedSemaphore(8)  # if the AI gets stuck, there's still room to check prices
 
 
 class TypedBill(Strict):
@@ -164,8 +166,13 @@ def answer(asking: Asked) -> Answer:
     today = datetime.now(ZoneInfo("Europe/London")).date()
     if asked[today] >= QUESTIONS_A_DAY:
         raise CannotAnswer("That's all the questions for today. You can still check a price.")
-    asked[today] += 1
-    return ask(profile, asking.question, ai(), model())
+    if not waiting.acquire(blocking=False):
+        raise CannotAnswer("A lot of people are asking right now. Try again in a minute.")
+    try:
+        asked[today] += 1
+        return ask(profile, asking.question, ai(), model())
+    finally:
+        waiting.release()
 
 
 def who_can_ask() -> str:

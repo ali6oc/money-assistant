@@ -1,6 +1,7 @@
 """Tests the website's server. The AI is scripted, so nothing is sent or charged."""
 
 from datetime import date, datetime, timedelta
+from threading import BoundedSemaphore
 from zoneinfo import ZoneInfo
 
 import httpx2
@@ -136,6 +137,16 @@ def test_there_is_a_daily_limit_on_questions(site, monkeypatch):
     asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
     statuses = [site.post("/api/ask", json=asked).status_code for _ in range(3)]
     assert statuses == [200, 200, 400]
+
+
+def test_a_stuck_ai_leaves_room_to_check_prices(site, monkeypatch):
+    monkeypatch.setattr(web, "waiting", BoundedSemaphore(1))
+    asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
+    with web.waiting:  # someone else's question is taking a while
+        assert site.post("/api/ask", json=asked).status_code == 400
+        assert site.post("/api/check-price", json={"who": MAYA, "price": "80"}).status_code == 200
+    # Each question gives its place back, so asking twice works.
+    assert [site.post("/api/ask", json=asked).status_code for _ in range(2)] == [200, 200]
 
 
 def test_a_broken_ai_gets_a_plain_message(site, monkeypatch):
