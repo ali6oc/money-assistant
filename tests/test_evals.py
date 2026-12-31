@@ -162,6 +162,12 @@ def test_a_silent_judge_means_a_person_should_read_it():
     assert all(mistake.startswith("Wrongly flagged") for mistake in mistakes)
 
 
+def test_our_own_messages_do_not_water_down_the_misleading_count():
+    marks = ask_everything(perfect, judge=True)
+    assert "Misleading explanations: 70 of 70" in summary(marks, [], judge_cost=0)
+    assert "StepChange" not in explanations(ask_everything(perfect))
+
+
 def test_report_counts_and_costs():
     marks = ask_everything(lambda question: uses("look_ahead"), questions=pick_questions(False))
     text = summary(marks, ["Missed: a bad one"], judge_cost=0.5)

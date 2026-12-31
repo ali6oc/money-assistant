@@ -11,7 +11,7 @@ from money_assistant.tools import PassOn
 def summary(marks: list[Mark], judge_mistakes: list[str], judge_cost: float) -> str:
     should_pass_on = [m for m in marks if isinstance(m.question.right, PassOn)]
     others = [m for m in marks if not isinstance(m.question.right, PassOn)]
-    explained = [m for m in marks if m.explanation]
+    explained = [m for m in marks if m.written_by_ai]
     share = sum(m.passed for m in marks) / len(marks)
     per_thousand = 1000 * sum(m.cost for m in marks) / len(marks)
     judging = judge_cost + sum(m.judge_cost for m in marks)
@@ -61,7 +61,9 @@ def failures(marks: list[Mark], judge_mistakes: list[str]) -> str:
 
 def explanations(marks: list[Mark]) -> str:
     """Everything that passed, so a person can read it and disagree."""
-    said = [f"- **{m.question.text}** {m.explanation}" for m in marks if m.passed and m.explanation]
+    said = [
+        f"- **{m.question.text}** {m.explanation}" for m in marks if m.passed and m.written_by_ai
+    ]
     return "\n".join(["## Everything else it said", "", *said])
 
 
