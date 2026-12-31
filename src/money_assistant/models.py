@@ -50,9 +50,10 @@ class Strict(BaseModel):
 
 
 class Pay(Strict):
-    amount_pence: Annotated[int, Field(strict=True, gt=0, le=LIMIT)]
     every: PayEvery
     next_date: date
+    # The forecast stops before payday, so it never needs this and the website doesn't ask.
+    amount_pence: Annotated[int, Field(strict=True, gt=0, le=LIMIT)] | None = None
 
 
 class Bill(Strict):

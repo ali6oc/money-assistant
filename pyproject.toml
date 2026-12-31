@@ -8,13 +8,23 @@ version = "0.1.0"
 description = "Can I afford it before payday? A money assistant that shows its working."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["anthropic>=2.25", "openai>=3.77", "pydantic>=2.12"]
+dependencies = [
+    "anthropic>=2.25",
+    "fastapi>=0.170",
+    "openai>=3.77",
+    "pydantic>=2.12",
+    "tzdata; sys_platform == 'win32'",
+    "uvicorn>=0.58",
+]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+money_assistant = ["site/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

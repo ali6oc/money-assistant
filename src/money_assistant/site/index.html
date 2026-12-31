@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check a price or ask a question, and see every step of the sum.">
+  <title>Money Assistant</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <p class="brand">Money Assistant</p>
+    <h1>Can I afford it before payday?</h1>
+    <p class="intro">Check a price or ask a question. You get an answer with every step of the sum,
+      so you can check it yourself.</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <fieldset id="people">
+        <legend>Whose money?</legend>
+        <div class="choices" id="examples"></div>
+        <label class="choice">
+          <input type="radio" name="who" value="me">
+          <span><b>My own numbers</b> Takes about two minutes. No sign-up.</span>
+        </label>
+        <p class="hint" id="example-day"></p>
+      </fieldset>
+
+      <form id="numbers" hidden>
+        <h2>Your numbers</h2>
+        <p class="hint">Rough is fine. We use them to work out your answer and don't save them. Your
+          browser remembers them until you close this tab.</p>
+
+        <div class="pair">
+          <label>Balance today
+            <span class="money"><input name="balance" inputmode="decimal" autocomplete="off" required></span>
+          </label>
+          <label>Next payday
+            <input name="payday" type="date" required>
+          </label>
+        </div>
+        <label class="tick"><input name="overdrawn" type="checkbox"> I'm overdrawn by this much</label>
+
+        <h3>A normal week's spending</h3>
+        <div class="pair">
+          <label>Groceries <span class="money"><input name="groceries" inputmode="decimal" autocomplete="off"></span></label>
+          <label>Travel <span class="money"><input name="travel" inputmode="decimal" autocomplete="off"></span></label>
+          <label>Going out <span class="money"><input name="going_out" inputmode="decimal" autocomplete="off"></span></label>
+          <label>Shopping <span class="money"><input name="shopping" inputmode="decimal" autocomplete="off"></span></label>
+        </div>
+
+        <h3>Monthly bills</h3>
+        <p class="hint">Just call them "Rent" or "Phone". Leave out names and account numbers.</p>
+        <div id="bills"></div>
+        <button type="button" class="quiet" id="add-bill">Add a bill</button>
+
+        <div class="buttons">
+          <button>Show me</button>
+          <button type="button" class="quiet" id="clear">Clear my numbers</button>
+        </div>
+        <p class="problem" role="alert"></p>
+      </form>
+
+      <form id="price">
+        <h2>Check a price</h2>
+        <div class="pair">
+          <label>How much is it?
+            <span class="money"><input name="price" inputmode="decimal" autocomplete="off" required></span>
+          </label>
+          <label><span>What is it? <small>(optional)</small></span>
+            <input name="name" maxlength="40" autocomplete="off">
+          </label>
+        </div>
+        <button>Check it</button>
+        <p class="problem" role="alert"></p>
+      </form>
+
+      <form id="question" hidden>
+        <h2>Or ask in your own words</h2>
+        <label>Your question
+          <textarea name="question" rows="2" maxlength="500" required></textarea>
+        </label>
+        <div class="ideas" id="ideas"></div>
+        <button>Ask</button>
+        <p class="hint" id="who-sees-it"></p>
+        <p class="problem" role="alert"></p>
+      </form>
+      <p class="hint" id="no-questions" hidden></p>
+    </div>
+
+    <section class="sheet" id="sheet" aria-label="Answer" tabindex="-1">
+      <p class="asked" id="asked"></p>
+      <h2 id="headline" role="status">Pick someone to start.</h2>
+      <p id="words"></p>
+      <p class="byline" id="byline" hidden>Worded by an AI. The sums are done by our own code.</p>
+
+      <figure id="range" hidden>
+        <figcaption>Balance the day before payday <span class="verdict" id="verdict"></span></figcaption>
+        <div class="track" id="track" role="img">
+          <span class="bar over"></span><span class="bar left"></span>
+          <span class="zero"><i>£0</i></span><span class="likely"></span>
+        </div>
+        <ul class="key">
+          <li class="spread">Probably between <b id="low"></b> and <b id="high"></b></li>
+          <li class="dot">Most likely <b id="likely"></b></li>
+        </ul>
+      </figure>
+
+      <h3 id="working-title" hidden>Working</h3>
+      <dl class="working" id="working"></dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>This is a guide and not financial advice. It can't see bank holidays or surprises.</p>
+    <p>Worried about money? <a href="https://www.moneyhelper.org.uk">MoneyHelper</a> is free on
+      <a href="tel:08001387777">0800 138 7777</a>.</p>
+  </footer>
+
+  <template id="bill">
+    <div class="bill">
+      <label>Bill <input name="bill-name" maxlength="40" autocomplete="off"></label>
+      <label>Amount <span class="money"><input name="bill-amount" inputmode="decimal" autocomplete="off"></span></label>
+      <label>Day <input name="bill-day" type="number" min="1" max="31"></label>
+      <button type="button" class="quiet" aria-label="Remove this bill">Remove</button>
+    </div>
+  </template>
+</body>
+</html>
