@@ -66,6 +66,13 @@ class Answer(Strict):
     working: tuple[str, ...] = ()
 
 
+def connect() -> Anthropic:
+    client = Anthropic(timeout=60)
+    if not (client.api_key or client.auth_token or client.credentials):
+        raise CannotAnswer("Set ANTHROPIC_API_KEY to ask questions. The README says how.")
+    return client
+
+
 def ask(profile: Profile, question: str, client: Anthropic, model: str = MODEL) -> Answer:
     if not question.strip() or len(question) > LONGEST_QUESTION:
         raise CannotAnswer(f"Ask me something in up to {LONGEST_QUESTION} characters.")

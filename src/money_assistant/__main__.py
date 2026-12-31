@@ -8,18 +8,15 @@ Asking needs an Anthropic API key. Looking around doesn't.
 
 import argparse
 import sys
-from datetime import date
 
-from anthropic import Anthropic, APIError
+from anthropic import APIError
 
-from money_assistant.assistant import ask
+from money_assistant.assistant import ask, connect
 from money_assistant.calculations import CannotAnswer
-from money_assistant.customers import PERSONAS, Customer, make_customer
+from money_assistant.customers import EXAMPLE_DAY, PERSONAS, Customer, make_customer
 from money_assistant.forecast import forecast
 from money_assistant.money import to_pounds
 from money_assistant.working import show_forecast
-
-EXAMPLE_DAY = date(2026, 12, 15)
 
 
 def main() -> None:
@@ -40,11 +37,8 @@ def main() -> None:
 
 
 def answer_question(customer: Customer, question: str) -> None:
-    client = Anthropic(timeout=30)
-    if not (client.api_key or client.auth_token or client.credentials):
-        sys.exit("Set ANTHROPIC_API_KEY to ask questions. The README says how.")
     try:
-        answer = ask(customer.profile, question, client)
+        answer = ask(customer.profile, question, connect())
     except CannotAnswer as reason:
         sys.exit(str(reason))
     except APIError as error:

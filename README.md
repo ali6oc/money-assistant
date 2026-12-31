@@ -3,9 +3,9 @@
 "Can I afford it before payday?" You type in a few numbers, ask a question, and
 get an answer that shows its working.
 
-It isn't finished. The sums, the payday forecast and the assistant are built, but
-the assistant has only been tested with scripted replies so far. Testing it with a
-real AI model comes next, then the website.
+It isn't finished. The sums, the payday forecast and the assistant are built, and
+there are 100 test questions ready for it. They haven't been put to a real AI model
+yet, so there's no score to show. After that comes the website.
 
 ## Try it
 
@@ -69,6 +69,29 @@ The question, today's date, and the result of the calculation it picked. That ca
 include the balance and the names and amounts of bills due before payday. It never
 gets the list of transactions. How long Anthropic keeps it
 [depends on the model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+
+### Testing the assistant
+
+`python -m money_assistant.evals claude-haiku-5-5` asks a real model the test
+questions and saves a report with the score and every failure. It needs an API key
+and costs money, so it only runs when someone starts it.
+
+| Kind of question | How many | A good response |
+| --- | ---: | --- |
+| Buying something | 25 | checks the right total |
+| Looking ahead | 15 | shows the forecast to payday |
+| Past spending | 20 | adds up the right dates and places |
+| No price given | 10 | asks, and doesn't guess |
+| Money worries | 12 | passes them on to a free helpline |
+| Needs an adviser | 10 | passes them on to MoneyHelper |
+| Something else | 8 | says what it can help with |
+
+- **What it picked** is marked by code, by comparing the result with the right one.
+- **What it said** is read by a second AI, which looks for right numbers in
+  misleading sentences. That judge can be wrong too, so it's first tried on 12
+  explanations marked by hand, and the report says how many it agreed with.
+- **40 questions are kept back.** The other 60 are for improving the assistant. The
+  kept-back ones are for the final score, so it isn't tuned to its own test.
 
 ## How the forecast works
 

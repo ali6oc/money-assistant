@@ -7,9 +7,8 @@ picks tools and words its answers is a separate question that these can't settle
 import json
 from datetime import date
 
-import httpx2
 import pytest
-from anthropic import Anthropic
+from fake_ai import fake_client, says, uses
 
 from money_assistant.assistant import MAX_TURNS, PASS_ON, UNSURE, ask
 from money_assistant.calculations import CannotAnswer
@@ -26,40 +25,17 @@ class ScriptedAI:
     def __init__(self, *replies):
         self.replies = list(replies)
         self.sent = []
-        transport = httpx2.MockTransport(self.reply)
-        self.client = Anthropic(api_key="test", http_client=httpx2.Client(transport=transport))
+        self.client = fake_client(self.reply)
 
     def reply(self, request):
-        self.sent.append(json.loads(request.content))
-        stop_reason, content = self.replies.pop(0)
-        message = {
-            "id": "msg_1",
-            "type": "message",
-            "role": "assistant",
-            "model": "claude-opus-5-6",
-            "content": content,
-            "stop_reason": stop_reason,
-            "stop_sequence": None,
-            "usage": {"input_tokens": 1, "output_tokens": 1},
-        }
-        return httpx2.Response(200, json=message)
+        self.sent.append(request)
+        return self.replies.pop(0)
 
     def ask(self, question, profile=MAYA):
         return ask(profile, question, self.client)
 
     def tool_result(self):
         return self.sent[-1]["messages"][-1]["content"][0]
-
-
-def says(text, stop_reason="end_turn"):
-    return stop_reason, [{"type": "text", "text": text}]
-
-
-def uses(tool, stop_reason="tool_use", **inputs):
-    return stop_reason, [
-        {"type": "thinking", "thinking": "", "signature": "signed"},
-        {"type": "tool_use", "id": "call_1", "name": tool, "input": inputs},
-    ]
 
 
 def buys(price, name="coat", quantity=1):

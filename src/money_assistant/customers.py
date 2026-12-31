@@ -15,6 +15,7 @@ from money_assistant.models import EVERYDAY, Bill, Category, Pay, PayEvery, Prof
 FRIDAY, SATURDAY = 4, 5
 TIGHT = 100_00  # below £100, people start cutting back
 ONE_OFFS_A_YEAR = 5
+EXAMPLE_DAY = date(2026, 12, 15)  # "today" whenever we show or test the four below
 ONE_OFFS = (
     ("Birthday present", 35_00),
     ("Train tickets", 48_00),
