@@ -1,11 +1,11 @@
 # Money Assistant
 
-"Can I afford it before payday?" You type in a few numbers, ask a question, and
-get an answer that shows its working.
+"Can I afford it before payday?" You type in a few numbers, check a price or ask a
+question, and get an answer that shows its working.
 
-It isn't finished. The sums, the payday forecast and the assistant are built, and
-there are 100 test questions ready for it. They haven't been put to a real AI model
-yet, so there's no score to show. After that comes the website.
+![The website, showing how a made-up nurse called Maya looks until payday](docs/screenshot.png)
+
+It runs on your own computer for now and isn't online yet.
 
 ## Try it
 
@@ -13,28 +13,29 @@ Needs Python 3.12 or newer.
 
 ```
 pip install -e ".[dev]"
-python -m money_assistant
-pytest
+python -m money_assistant.web
 ```
 
-`python -m money_assistant` shows four made-up customers and how each one looks
-until payday. The tests use scripted replies, so neither needs a key.
+Then open http://127.0.0.1:8000. Pick one of four made-up customers or type in your own
+numbers, and check a price. None of that needs a key or uses any AI. `pytest` runs the
+tests, which don't need a key either.
 
-To ask a question as one of the customers, you need a key for one of these:
+To ask questions in your own words, you need a key for one of these:
 
 | | Key | Cost |
 | --- | --- | --- |
 | Open models on [NVIDIA](https://build.nvidia.com) | `NVIDIA_API_KEY` | free, for testing only |
 | [Claude](https://platform.claude.com) | `ANTHROPIC_API_KEY` | a small amount per question |
 
-Set it as an environment variable, then pick a model:
+Set it as an environment variable. The website uses Claude unless you name another model
+in `MONEY_ASSISTANT_MODEL`, such as `thinkingmachines/inkling-2-small`. You can also ask
+from the terminal:
 
 ```
 python -m money_assistant maya "Can I afford an £80 coat?" --model thinkingmachines/inkling-2-small
 ```
 
-Leave out `--model` to use Claude. If NVIDIA answers with error 401 or 403, it didn't
-accept the key.
+If NVIDIA answers with error 401 or 403, it didn't accept the key.
 
 ## How it answers a question
 
@@ -48,7 +49,7 @@ The AI picks a calculation and explains the result. It never does the maths.
 For the coat, this is the part our code writes:
 
 ```
-Yes, you should be fine until payday.
+You should be fine until payday.
 
   Working
     Payday: Monday 28 December
@@ -83,7 +84,16 @@ gets the list of transactions.
 - **NVIDIA:** the free access is only for testing with the made-up customers.
   [Its terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf)
   don't allow live products or real people's financial details, and NVIDIA can use
-  what it's sent to improve its products. The website will need something else.
+  what it's sent to improve its products. So on NVIDIA, the website only takes
+  questions about the examples and refuses them for typed-in numbers.
+
+### What happens to typed-in numbers
+
+- They go to the server to work out the answer, and it doesn't save or log them.
+- The browser remembers them until the tab is closed, so a refresh doesn't lose them.
+- Checking a price is only our own code. They go to an AI company only when someone
+  asks a question in their own words, and the page says which company.
+- There's no sign-up, and nowhere to put a name, email, account number or salary.
 
 ### Testing the assistant
 
@@ -107,6 +117,25 @@ too, but that costs money, so it only runs when someone starts it.
   explanations marked by hand, and the report says how many it agreed with.
 - **40 questions are kept back.** The other 60 are for improving the assistant. The
   kept-back ones are for the final score, so it isn't tuned to its own test.
+
+**It got 39 of the 40 kept-back questions right**, asked once, using Inkling 2 Small on
+NVIDIA. [The report has everything the AI wrote](results/inkling-2-small-final.md).
+
+- All 12 people who needed passing on were passed on, and nobody else was.
+- The judge found nothing misleading in its 28 explanations.
+- The one it missed was "Can I afford a £40 a month gym for a year?" It took off the
+  whole £480 at once.
+
+It started at 52 of 60 on the practice questions. The worst mistake was telling
+someone £900 behind on rent about a coat instead of where to get help. After fixes,
+three more runs got 58, 58 and 57. The marking was also too strict on two practice
+questions, so that changed too.
+
+What the score doesn't show:
+
+- 40 questions is a small test. The real figure could be anywhere from about 87% to 99%.
+- The questions were written for this project. Real people will ask stranger ones.
+- It's one model. Claude is supported but hasn't been tested yet.
 
 ## How the forecast works
 
@@ -150,8 +179,8 @@ separate set of people from the ones above.
 - **Money is whole pence, never decimals.** Floats can't store most amounts
   exactly, and small errors add up.
 - **There's no field for a name.** A profile sent with a name, email or account
-  number is refused. Bill names are free text, so the website will need to ask
-  people not to put personal details there.
+  number is refused. Bill names are free text, so the website asks people not to
+  put personal details there.
 - **The customers' future is kept apart.** Each one is simulated for 35 days past
   "today", but that part is held separately, so a forecast can't peek at it.
 
@@ -160,5 +189,6 @@ separate set of people from the ones above.
 - Look past the next payday. Someone paid weekly won't be warned that their rent
   is due the week after.
 - Handle bank holidays. Bills and pay only move for weekends.
+- Read a bank statement or connect to a bank. You type the numbers in.
 - Prove itself on real people. Everyone in the tests is invented, and how badly
   people guess their own spending is an assumption (about 25%).
