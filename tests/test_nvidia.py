@@ -75,6 +75,20 @@ def test_unreadable_arguments_are_sent_back_to_fix(arguments):
     assert answer.headline == "Yes, you should be fine until payday."
 
 
+@pytest.mark.parametrize("empty", [None, "None", "null"])
+def test_the_word_none_means_empty(empty):
+    # Nemotron does this, and we'd have looked for a shop called None.
+    november = {"start": "2026-11-01", "end": "2026-11-30", "category": "groceries"}
+    arguments = json.dumps(november | {"place": empty})
+    answer, _ = talk(
+        completion("", [call(arguments, name="past_spending")]),
+        completion("Looks ok."),
+        question="How much did I spend on food shopping last month?",
+    )
+    assert "on groceries from 1 November 2026" in answer.headline
+    assert "£0.00" not in answer.headline
+
+
 def test_no_arguments_is_fine_for_a_tool_that_needs_none():
     answer, _ = talk(completion("", [call("", name="look_ahead")]), completion("Looks ok."))
     assert answer.headline and answer.working

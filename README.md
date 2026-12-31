@@ -30,7 +30,7 @@ To ask a question as one of the customers, you need a key for one of these:
 Set it as an environment variable, then pick a model:
 
 ```
-python -m money_assistant maya "Can I afford an £80 coat?" --model qwen/qwen4-35b-a3b
+python -m money_assistant maya "Can I afford an £80 coat?" --model thinkingmachines/inkling-2-small
 ```
 
 Leave out `--model` to use Claude. If NVIDIA answers with error 401 or 403, it didn't
@@ -87,7 +87,7 @@ gets the list of transactions.
 
 ### Testing the assistant
 
-`python -m money_assistant.evals qwen/qwen4-35b-a3b` asks a real model the test
+`python -m money_assistant.evals thinkingmachines/inkling-2-small` asks a real model the test
 questions and saves a report with the score and every failure. It works with Claude
 too, but that costs money, so it only runs when someone starts it.
 

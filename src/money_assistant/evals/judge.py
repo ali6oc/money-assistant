@@ -16,7 +16,7 @@ from money_assistant.models import Strict
 
 def judge_for(model: str) -> str:
     """A big model from the same place, so testing only ever needs one key."""
-    return "moonshotai/kimi-k3.1-pro" if on_nvidia(model) else "claude-opus-5-6"
+    return "nvidia/nemotron-3-ultra-550b-a55b" if on_nvidia(model) else "claude-opus-5-6"
 
 
 RULES = """\

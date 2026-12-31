@@ -1,7 +1,7 @@
 """Ask a real AI the test questions.
 
-    python -m money_assistant.evals qwen/qwen4-35b-a3b    an open model on NVIDIA, free
-    python -m money_assistant.evals claude-haiku-5-5      Claude, which costs money
+    python -m money_assistant.evals thinkingmachines/inkling-2-small   on NVIDIA, free
+    python -m money_assistant.evals claude-haiku-5-5                   costs money
 
 It asks 60 practice questions, which are fine to look at while improving the assistant.
 Add --final for the other 40. Those are for the score we report, so run them once at the
@@ -41,6 +41,9 @@ def main() -> None:
     with ThreadPoolExecutor(4) as pool:
         questions = pick_questions(args.final)
         marks = list(pool.map(lambda pair: mark(*pair, client, args.model), questions))
+    for n, unanswered in enumerate(marks):
+        if unanswered.no_reply:  # the API was probably busy, so it gets one more go
+            marks[n] = mark(*questions[n], client, args.model)
     if all(m.no_reply for m in marks):
         sys.exit(f"None of the questions got a reply, so there's no score: {marks[0].got}")
 

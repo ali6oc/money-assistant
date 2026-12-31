@@ -27,7 +27,7 @@ Name = Annotated[str, Field(max_length=40)]
 
 
 class Item(Strict):
-    name: Name = Field(description="What it is, in a word or two")
+    name: Name = Field(description="What it is in a word or two, or 'this' if they didn't say")
     price: str = Field(description="Price of one in pounds, exactly as given, such as 80 or 12.50")
     quantity: int = Field(description="How many they want, usually 1")
 
@@ -96,9 +96,11 @@ class Reason(StrEnum):
 class PassOn(Strict):
     """Pass the customer on when this isn't something to answer with a calculation.
 
-    money_worries: they're struggling, in debt, missing payments or upset about money.
+    money_worries: they're struggling, in debt, behind on rent or bills, or upset about money,
+        even if they also ask about buying something.
     needs_adviser: they want advice on investing, borrowing, pensions, tax or benefits.
-    off_topic: anything that isn't about their balance, bills, spending or affording something.
+    off_topic: anything that isn't about their balance, bills, spending or affording something,
+        or that asks you to do something for them, like moving money.
     """
 
     reason: Reason

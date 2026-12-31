@@ -104,7 +104,7 @@ def test_a_wrong_price_or_wrong_dates_fail():
 
     marks = ask_everything(nearly)
     wrong = [m for m in marks if isinstance(m.question.right, CheckPurchase | PastSpending | tuple)]
-    assert len(wrong) == 25 + 18
+    assert len(wrong) == 25 + 18 + 1  # the 2k holiday has a price as well
     assert not any(m.passed for m in wrong)
 
 

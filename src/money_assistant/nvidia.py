@@ -69,7 +69,7 @@ def connect() -> Nvidia:
     key = os.environ.get("NVIDIA_API_KEY")
     if not key:
         raise CannotAnswer("Set NVIDIA_API_KEY to use this model. The README says how.")
-    return Nvidia(OpenAI(api_key=key, base_url=ADDRESS, timeout=120, max_retries=5))
+    return Nvidia(OpenAI(api_key=key, base_url=ADDRESS, timeout=120, max_retries=8))
 
 
 def describe_tool(tool: dict) -> dict:
@@ -139,4 +139,7 @@ def read_arguments(text: str) -> dict:
         arguments = json.loads(text or "{}")
     except ValueError:
         arguments = None
-    return arguments if isinstance(arguments, dict) else {}
+    if not isinstance(arguments, dict):
+        return {}
+    # Some models write the word None when they mean to leave something empty.
+    return {name: None if value in ("None", "null") else value for name, value in arguments.items()}

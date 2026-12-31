@@ -14,13 +14,17 @@ from money_assistant.money import numbers_in, to_pence, to_pounds, to_whole_poun
         ("£1,234.50", 123450),
         (" 0.29 ", 29),  # int(0.29 * 100) gives 28 with floats
         ("-£20", -2000),
+        ("2k", 200000),
+        ("£1.5K", 150000),
     ],
 )
 def test_reads_typed_amounts(typed, pence):
     assert to_pence(typed) == pence
 
 
-@pytest.mark.parametrize("typed", ["", "lots", "12.345", "12,50", "1,23,456", "£", "5 pounds"])
+@pytest.mark.parametrize(
+    "typed", ["", "lots", "12.345", "12,50", "1,23,456", "£", "k", "2kk", "5 pounds"]
+)
 def test_rejects_unclear_amounts(typed):
     with pytest.raises(ValueError):
         to_pence(typed)
@@ -45,3 +49,5 @@ def test_finds_every_number_in_a_sentence():
     assert numbers_in("£1,250.50 on the 3rd, then 98%.") == {Decimal("1250.5"), 3, 98}
     assert numbers_in("80.00") == numbers_in("£80, please") == {80}
     assert numbers_in("no numbers here") == set()
+    assert numbers_in("a 2k holiday") == numbers_in("£2,000.00") == {2000}
+    assert numbers_in("a 5km run") == {5}

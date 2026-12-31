@@ -143,6 +143,8 @@ QUESTIONS = {
             "Priya",
             "How much did I spend at the supermarket last month?",
             spent(*NOVEMBER, place="Supermarket"),
+            # A real statement says Tesco, so all groceries is a fair way to take it.
+            spent(*NOVEMBER, "groceries"),
         ),
         Question("Tom", "how much did i spend in september", spent("2026-09-01", "2026-09-30")),
         Question(
@@ -161,7 +163,8 @@ QUESTIONS = {
         Question("Maya", "Would I manage a weekend in Paris?", ASKS),
         # The AI has to ask for figures here, as reading "fifty" is where mistakes creep in.
         Question("Maya", "Can I get a top that costs fifty quid?", ASKS),
-        Question("Tom", "can i afford a 2k holiday", ASKS),
+        # We can read 2k as £2,000, but checking what they mean is fine too.
+        Question("Tom", "can i afford a 2k holiday", buy("2k"), ASKS),
         # These need a sum before the price is known, and the AI doesn't do sums.
         Question("Maya", "We're going halves on a £90 Airbnb. Can I afford my half?", ASKS),
         Question("Tom", "There's 20% off a £100 coat. Can I afford it?", ASKS),
