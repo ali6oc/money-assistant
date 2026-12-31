@@ -50,6 +50,13 @@ class TypedBill(Strict):
     day: Annotated[int, Field(ge=1, le=31)]
 
 
+class TypedWeek(Strict):
+    groceries: str = "0"
+    travel: str = "0"
+    going_out: str = "0"
+    shopping: str = "0"
+
+
 class TypedIn(Strict):
     """The form. Amounts come as text, so that to_pence is the only thing that reads them."""
 
@@ -57,7 +64,7 @@ class TypedIn(Strict):
     overdrawn: bool = False
     payday: date
     bills: Annotated[tuple[TypedBill, ...], Field(max_length=30)] = ()
-    weekly_spend: dict[Category, str]
+    weekly_spend: TypedWeek
 
     def profile(self) -> Profile:
         today = datetime.now(ZoneInfo("Europe/London")).date()
@@ -75,8 +82,8 @@ class TypedIn(Strict):
                 for b in self.bills
             ],
             weekly_spend={
-                category: read_amount(category.replace("_", " ").capitalize(), amount)
-                for category, amount in self.weekly_spend.items()
+                Category(name): read_amount(name.replace("_", " ").capitalize(), amount)
+                for name, amount in self.weekly_spend
             },
         )
 

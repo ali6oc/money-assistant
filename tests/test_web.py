@@ -93,6 +93,11 @@ def test_anything_we_do_not_ask_for_is_refused(site, extra):
     assert site.post("/api/look-ahead", json=typed_in(**{extra: "x"})).status_code == 422
 
 
+def test_only_everyday_spending_can_be_weekly(site):
+    reply = site.post("/api/look-ahead", json=typed_in(weekly_spend={"bills": "50"}))
+    assert reply.status_code == 422
+
+
 def test_ask_a_question(site):
     asked = {"who": MAYA, "question": "Can I afford an £80 coat?"}
     answer = site.post("/api/ask", json=asked).json()
