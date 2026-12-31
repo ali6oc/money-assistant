@@ -3,11 +3,12 @@
 "Can I afford it before payday?" You type in a few numbers, check a price or ask a
 question, and get an answer that shows its working.
 
+**[Try it here](https://money-assistant-beta.vercel.app)**. There's no sign-up, and you can
+use made-up customers instead of your own numbers.
+
 ![The website, showing how a made-up nurse called Maya looks until payday](docs/screenshot.png)
 
-It runs on your own computer for now and isn't online yet.
-
-## Try it
+## Run it yourself
 
 Needs Python 3.12 or newer.
 
@@ -97,6 +98,8 @@ gets the list of transactions.
 - There's no sign-up, and nowhere to put a name, email, account number or salary.
 - To keep the daily limit fair, the server counts questions per internet address. It
   keeps that in memory for the day and never writes it down.
+- Vercel hosts the site and keeps its own short log of visits, like the page, time and
+  browser. Typed-in numbers are never part of a web address, so they don't show up there.
 
 ### Testing the assistant
 
